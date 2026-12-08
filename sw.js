@@ -1,5 +1,6 @@
-const CACHE_NAME = 'block-blast-v5';
+const CACHE_NAME = 'block-blast-v8';
 const ASSETS = [
+  '/viral.js'
   '/',
   '/index.html',
   '/config.js',
