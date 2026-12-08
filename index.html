@@ -159,3 +159,21 @@ button:active{transform:scale(.96)}
 </div>
 
 <div class="modal" id="stats
+  <div class="modal" id="boardModal">
+  <div class="card">
+    <h3 style="margin:0 0 6px;font-size:18px">🏅 Hall of Fame</h3>
+    <input id="playerNameInp" placeholder="Enter Player Name" maxlength="16" onchange="savePlayerName()">
+    <div class="list-box" id="topScoresList"></div>
+    <button onclick="closeModal('boardModal')">Close</button>
+  </div>
+</div>
+
+<script src="/config.js"></script>
+<script src="/data.js"></script>
+<script src="/pro.js"></script>
+<script src="/engine.js"></script>
+<script src="/ui.js"></script>
+<script src="/game.js"></script>
+</body>
+</html>
+
