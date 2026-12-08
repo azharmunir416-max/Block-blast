@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Block Blast - By Azhar</title>
+<style>
+:root{--bg1:#1e293b;--bg2:#090d16;--card:rgba(30,41,59,.92);--board:#131c31;--cell:#1e293b;--accent:#38bdf8;--gold:#fbbf24;--border:rgba(255,255,255,.08)}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
+body{margin:0;background:radial-gradient(circle at top,var(--bg1),var(--bg2));color:#fff;font-family:system-ui,-apple-system,sans-serif;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 12px;overflow:hidden;transition:background .35s}
+.top{width:100%;max-width:420px;display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--border);padding:8px 12px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.lbl{font-size:10px;letter-spacing:1px;color:#94a3b8;font-weight:700}
+.num{font-size:21px;font-weight:800;color:var(--accent);line-height:1.1}
+.best{font-size:21px;font-weight:800;color:var(--gold);line-height:1.1}
+.btns{display:flex;gap:5px;align-items:center}
+.lvl-bar-wrap{width:100%;max-width:420px;background:var(--card);border:1px solid var(--border);padding:6px 12px;border-radius:12px;display:flex;flex-direction:column;gap:4px}
+.lvl-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700}
+.lvl-badge{background:linear-gradient(90deg,var(--accent),#818cf8);color:#090d16;padding:2px 8px;border-radius:20px;font-weight:900;font-size:10px}
+.p-track{width:100%;height:6px;background:rgba(0,0,0,.35);border-radius:99px;overflow:hidden}
+.p-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:99px;transition:width .25s ease-out}
+#board-wrap{position:relative;width:100%;max-width:395px;aspect-ratio:1/1}
+#board{width:100%;height:100%;background:var(--board);padding:6px;border-radius:16px;border:2px solid var(--border);display:grid;grid-template-columns:repeat(10,1fr);gap:4px;box-shadow:0 12px 30px rgba(0,0,0,.45);transition:transform .12s,border-color .3s,background .35s}
+#board.danger{border-color:rgba(244,63,94,.7)}
+#board.bomb-mode{border-color:#f43f5e;box-shadow:0 0 22px rgba(244,63,94,.55);cursor:crosshair}
+.shake{animation:shakeAnim .22s ease-in-out}
+@keyframes shakeAnim{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,3px)}50%{transform:translate(4px,-3px)}75%{transform:translate(-3px,-2px)}}
+.cell{background:var(--cell);border-radius:6px;transition:background .08s,transform .12s,box-shadow .12s}
+.fill{border-radius:6px;box-shadow:inset 0 2px 4px rgba(255,255,255,.45),inset 0 -3px 5px rgba(0,0,0,.45)}
+.ghost{opacity:.45;transform:scale(.94)}
+.will-clear{box-shadow:0 0 12px #fff,inset 0 0 8px rgba(255,255,255,.8)!important;transform:scale(1.03)}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:40}
+#combo-pop{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%) scale(.6);font-size:24px;font-weight:900;color:var(--gold);text-shadow:0 4px 16px rgba(0,0,0,.95);pointer-events:none;opacity:0;z-index:50;white-space:nowrap;text-align:center}
+.pop-show{animation:popAnim .95s cubic-bezier(.18,.89,.32,1.28) forwards}
+@keyframes popAnim{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}35%{opacity:1;transform:translate(-50%,-80%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-145%) scale(1)}}
+.pwr-bar{width:100%;max-width:420px;display:flex;gap:8px;justify-content:center}
+.pwr-btn{flex:1;margin:0;padding:7px 10px;font-size:13px;font-weight:800;border-radius:12px;background:var(--card);border:1px solid var(--border);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
+.pwr-btn:disabled{opacity:.38;cursor:not-allowed}
+.pwr-btn.active{background:#f43f5e;border-color:#fda4af;box-shadow:0 0 14px rgba(244,63,94,.6);transform:scale(1.03)}
+.cnt-pill{background:rgba(0,0,0,.45);padding:1px 7px;border-radius:99px;font-size:11px;color:var(--gold)}
+#dock{width:100%;max-width:420px;height:106px;background:var(--card);border:1px solid var(--border);border-radius:16px;display:flex;justify-content:space-around;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.slot{width:32%;height:100%;display:flex;justify-content:center;align-items:center}
+.piece{display:grid;gap:3px;padding:8px;transition:transform .1s}
+.mini{width:15px;height:15px;border-radius:4px}
+#drag{position:fixed;pointer-events:none;z-index:99;display:none;transform:translate(-50%,-130%)}
+#over{position:fixed;inset:0;background:rgba(9,13,22,.94);backdrop-filter:blur(6px);display:none;flex-direction:column;justify-content:center;align-items:center;z-index:100;padding:20px;text-align:center}
+.card{background:#1e293b;padding:24px 26px;border-radius:20px;border:1px solid rgba(255,255,255,.1);width:100%;max-width:320px}
+button{background:#2563eb;color:#fff;border:0;padding:12px 24px;font-size:16px;font-weight:700;border-radius:12px;margin-top:12px;cursor:pointer;width:100%}
+button:active{transform:scale(.96)}
+.sm-btn{margin:0;padding:7px 9px;font-size:13px;width:auto;border-radius:10px}
+.share-btn{background:#16a34a}
+.brand{font-size:11px;color:#94a3b8;letter-spacing:.4px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><div class="lbl">SCORE</div><div id="sc" class="num">0</div></div>
+  <div class="btns">
+    <button class="sm-btn" onclick="confirmReset()">Restart</button>
+    <button class="sm-btn" id="thmBtn" onclick="nextTheme()" style="background:#334155">🎨</button>
+    <button class="sm-btn" id="sndBtn" onclick="toggleSound()" style="background:#334155">🔊</button>
+    <button class="sm-btn" id="vibBtn" onclick="toggleVib()" style="background:#334155">📳</button>
+  </div>
+  <div style="text-align:right"><div class="lbl">BEST</div><div id="bs" class="best">0</div></div>
+</div>
+<div class="lvl-bar-wrap">
+  <div class="lvl-row">
+    <span class="lvl-badge" id="lvlTxt">LEVEL 1</span>
+    <span id="themeName" style="color:#94a3b8;font-size:11px">Midnight Ocean</span>
+    <span id="targetTxt" style="color:#cbd5e1">0 / 500</span>
+  </div>
+  <div class="p-track"><div class="p-fill" id="pFill"></div></div>
+</div>
+<div id="board-wrap"><div id="board"></div><canvas id="fx"></canvas><div id="combo-pop"></div></div>
+<div class="pwr-bar">
+  <button class="pwr-btn" id="undoBtn" onclick="useUndo()" disabled>↩️ Undo <span class="cnt-pill" id="undoCnt">2</span></button>
+  <button class="pwr-btn" id="bombBtn" onclick="toggleBomb()">💣 3x3 Bomb <span class="cnt-pill" id="bombCnt">1</span></button>
+</div>
+<div id="dock"><div class="slot" id="s0"></div><div class="slot" id="s1"></div><div class="slot" id="s2"></div></div>
+<div class="brand">Created by <b style="color:var(--accent)">Azhar</b> • Pro Edition</div>
+<div id="drag"></div>
+<div id="over">
+  <div class="card">
+    <h2 style="margin:0 0 6px;font-size:25px">No Moves Left!</h2>
+    <div id="newBestTag" style="display:none;color:#fbbf24;font-weight:800;font-size:13px;margin-bottom:8px">🏆 NEW HIGH SCORE!</div>
+    <div class="lbl">REACHED LEVEL <span id="flvl">1</span> • FINAL SCORE</div>
+    <div id="fsc" class="num" style="font-size:38px;margin:4px 0 12px">0</div>
+    <button onclick="resetGame()">Play Again</button>
+    <button class="share-btn" onclick="shareScore()">Share Score</button>
+  </div>
+</div>
+<script src="/game.js"></script>
+</body>
+</html>
