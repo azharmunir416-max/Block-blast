@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Block Blast - By Azhar</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
+body{margin:0;background:#0f172a;color:#fff;font-family:sans-serif;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px;overflow:hidden}
+.top{width:100%;max-width:420px;display:flex;justify-content:space-between;align-items:center;background:#1e293b;padding:12px 18px;border-radius:14px}
+.num{font-size:24px;font-weight:700;color:#38bdf8}
+.best{font-size:24px;font-weight:700;color:#fbbf24}
+#board{width:100%;max-width:420px;aspect-ratio:1/1;background:#131c31;padding:6px;border-radius:14px;display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.cell{background:#1e293b;border-radius:5px}
+.fill{border-radius:5px;box-shadow:inset 0 2px 3px rgba(255,255,255,.4),inset 0 -2px 4px rgba(0,0,0,.4)}
+.ghost{opacity:.45}
+#dock{width:100%;max-width:420px;height:120px;background:#1e293b;border-radius:14px;display:flex;justify-content:space-around;align-items:center}
+.slot{width:32%;height:100%;display:flex;justify-content:center;align-items:center}
+.piece{display:grid;gap:3px;padding:12px}
+.mini{width:17px;height:17px;border-radius:4px}
+#drag{position:fixed;pointer-events:none;z-index:99;display:none;transform:translate(-50%,-130%)}
+#over{position:fixed;inset:0;background:rgba(15,23,42,.92);display:none;flex-direction:column;justify-content:center;align-items:center;z-index:100}
+button{background:#2563eb;color:#fff;border:0;padding:12px 28px;font-size:18px;font-weight:700;border-radius:10px;margin-top:14px}
+.brand{font-size:12px;color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><small>SCORE</small><div id="sc" class="num">0</div></div>
+  <button onclick="resetGame()" style="margin:0;padding:8px 14px;font-size:14px">Restart</button>
+  <div style="text-align:right"><small>BEST</small><div id="bs" class="best">0</div></div>
+</div>
+<div id="board"></div>
+<div id="dock"><div class="slot" id="s0"></div><div class="slot" id="s1"></div><div class="slot" id="s2"></div></div>
+<div class="brand">Created by <b style="color:#38bdf8">Azhar</b></div>
+<div id="drag"></div>
+<div id="over"><h2>Game Over!</h2><div id="fsc" class="num">0</div><button onclick="resetGame()">Play Again</button></div>
+<script>
+const C=['#f43f5e','#38bdf8','#4ade80','#fbbf24','#a855f7','#fb923c'];
+const S=[[[1]],[[1,1]],[[1],[1]],[[1,1,1]],[[1],[1],[1]],[[1,1,1,1]],[[1],[1],[1],[1]],[[1,1],[1,1]],[[1,1,1],[1,1,1],[1,1,1]],[[1,0],[1,0],[1,1]],[[1,1,1],[0,1,0]],[[1,1,0],[0,1,1]]];
+let g=Array.from({length:10},()=>Array(10).fill(0)),sc=0,bs=+localStorage.getItem('bb_az')||0,pk=[0,0,0],dr=null;
+const bEl=document.getElementById('board'),dEl=document.getElementById('drag');
+document.getElementById('bs').textContent=bs;
+for(let i=0;i<100;i++){let d=document.createElement('div');d.className='cell';bEl.appendChild(d);}
+function draw(pv=[],pc=''){
+  for(let r=0;r<10;r++)for(let c=0;c<10;c++){
+    let el=bEl.children[r*10+c];el.className='cell';el.style.background='';
+    if(g[r][c]){el.classList.add('fill');el.style.background=g[r][c];}
+  }
+  pv.forEach(([r,c])=>{let el=bEl.children[r*10+c];el.classList.add('fill','ghost');el.style.background=pc;});
+}
+function spawn(){
+  for(let i=0;i<3;i++){pk[i]={s:S[Math.random()*S.length|0],c:C[Math.random()*C.length|0]};drawSlot(i);}
+  checkOver();
+}
+function beginDrag(i,x,y){
+  if(!pk[i])return;
+  dr={i,p:pk[i],ok:0};let sz=bEl.children[0].getBoundingClientRect().width;
+  dEl.innerHTML='';let dg=document.createElement('div');dg.style.display='grid';dg.style.gap='4px';
+  dg.style.gridTemplateColumns=`repeat(${dr.p.s[0].length},${sz}px)`;
+  dr.p.s.forEach(row=>row.forEach(v=>{let d=document.createElement('div');d.style.height=sz+'px';if(v){d.classList.add('fill');d.style.background=dr.p.c;}dg.appendChild(d);}));
+  dEl.appendChild(dg);dEl.style.display='block';document.getElementById('s'+i).style.opacity='.2';
+  updateDrag(x,y);
+}
+function drawSlot(i){
+  let sl=document.getElementById('s'+i);sl.innerHTML='';if(!pk[i])return;
+  let p=pk[i],gr=document.createElement('div');gr.className='piece';
+  gr.style.gridTemplateColumns=`repeat(${p.s[0].length},17px)`;
+  p.s.forEach(row=>row.forEach(v=>{let d=document.createElement('div');d.className='mini';if(v){d.classList.add('fill');d.style.background=p.c;}gr.appendChild(d);}));
+  sl.ontouchstart=e=>{e.preventDefault();let t=e.touches[0];beginDrag(i,t.clientX,t.clientY);};
+  sl.onmousedown=e=>{beginDrag(i,e.clientX,e.clientY);};
+  sl.appendChild(gr);
+}
+function fit(sh,sr,sc){
+  let out=[];
+  for(let r=0;r<sh.length;r++)for(let c=0;c<sh[0].length;c++)if(sh[r][c]){
+    let nr=sr+r,nc=sc+c;if(nr<0||nr>9||nc<0||nc>9||g[nr][nc])return 0;out.push([nr,nc]);
+  }
+  return out;
+}
+function updateDrag(x,y){
+  if(!dr)return;dEl.style.left=x+'px';dEl.style.top=y+'px';
+  let r1=dEl.getBoundingClientRect(),r2=bEl.getBoundingClientRect(),sz=r2.width/10;
+  dr.ok=fit(dr.p.s,Math.round((r1.top-r2.top)/sz),Math.round((r1.left-r2.left)/sz));
+  draw(dr.ok||[],dr.p.c);
+}
+function finishDrag(){
+  if(!dr)return;document.getElementById('s'+dr.i).style.opacity='1';dEl.style.display='none';
+  if(dr.ok){
+    dr.ok.forEach(([r,c])=>g[r][c]=dr.p.c);sc+=dr.ok.length*10;pk[dr.i]=0;drawSlot(dr.i);
+    let fr=[],fc=[];
+    for(let r=0;r<10;r++)if(g[r].every(x=>x))fr.push(r);
+    for(let c=0;c<10;c++)if(g.every(row=>row[c]))fc.push(c);
+    fr.forEach(r=>g[r].fill(0));fc.forEach(c=>g.forEach(row=>row[c]=0));
+    sc+=(fr.length+fc.length)*100;
+    document.getElementById('sc').textContent=sc;
+    if(sc>bs){bs=sc;document.getElementById('bs').textContent=bs;localStorage.setItem('bb_az',bs);}
+    if(pk.every(x=>!x))spawn();else checkOver();
+  }
+  draw();dr=0;
+}
+window.addEventListener('touchmove',e=>{if(dr){e.preventDefault();let t=e.touches[0];updateDrag(t.clientX,t.clientY);}},{passive:false});
+window.addEventListener('touchend',finishDrag);
+window.addEventListener('mousemove',e=>updateDrag(e.clientX,e.clientY));
+window.addEventListener('mouseup',finishDrag);
+function checkOver(){
+  let rem=pk.filter(x=>x);if(!rem.length)return;
+  for(let p of rem)for(let r=0;r<10;r++)for(let c=0;c<10;c++)if(fit(p.s,r,c))return;
+  document.getElementById('fsc').textContent=sc;document.getElementById('over').style.display='flex';
+}
+function resetGame(){
+  g=Array.from({length:10},()=>Array(10).fill(0));sc=0;document.getElementById('sc').textContent=0;
+  document.getElementById('over').style.display='none';draw();spawn();
+}
+function makePng(sz){
+  const cv=document.createElement('canvas');cv.width=cv.height=sz;
+  const x=cv.getContext('2d');x.fillStyle='#0f172a';x.fillRect(0,0,sz,sz);
+  const p=sz*0.16,w=sz*0.30,r=sz*0.06;
+  const b=[[p,p,'#38bdf8'],[sz-p-w,p,'#fbbf24'],[p,sz-p-w,'#f43f5e'],[sz-p-w,sz-p-w,'#4ade80']];
+  b.forEach(([bx,by,cl])=>{x.fillStyle=cl;x.beginPath();x.roundRect(bx,by,w,w,r);x.fill();});
+  return cv.toDataURL('image/png');
+}
+const mf={name:"Block Blast - By Azhar",short_name:"Block Blast",start_url:location.origin+"/",display:"standalone",background_color:"#0f172a",theme_color:"#0f172a",icons:[{src:makePng(192),sizes:"192x192",type:"image/png"},{src:makePng(512),sizes:"512x512",type:"image/png"}]};
+const lnk=document.createElement('link');lnk.rel='manifest';lnk.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(lnk);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+spawn();
+</script>
+</body>
+</html>
