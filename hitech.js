@@ -544,5 +544,162 @@
     ctx.font = 'bold 28px sans-serif';
     ctx.fillText(`🏆 RPG RANK: ${rank} (${HiTechState.xp} XP)`, 48, 255);
 
-    ctx.fillStyle = '#94a3b8';
-    ctx.font =
+        ctx.fillStyle = '#94a3b8';
+    ctx.font = '22px sans-serif';
+    ctx.fillText('Created by Azhar • Challenge Accepted!', 48, 355);
+
+    const link = document.createElement('a');
+    link.download = `BlockBlast-Victory-${currentScore}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    speakCommentary('Victory Card download ho gaya hai!');
+  }
+
+  // --- UI MOUNTING ---
+  function updateUltraBar() {
+    const rankEl = document.getElementById('ht-rank-badge');
+    if (!rankEl) return;
+    const r = getCurrentRank();
+    rankEl.textContent = `🏅 ${r.name} • ${HiTechState.xp} XP`;
+    rankEl.style.color = r.color;
+  }
+
+  function updateDockLabels() {
+    const hintBtn = document.getElementById('ht-hint-btn');
+    const magBtn = document.getElementById('ht-mag-btn');
+    const blastBtn = document.getElementById('ht-blast-btn');
+    const freezeBtn = document.getElementById('ht-freeze-btn');
+    const forgeBtn = document.getElementById('ht-forge-btn');
+    const djBtn = document.getElementById('ht-dj-btn');
+    const skinBtn = document.getElementById('ht-skin-btn');
+    const voiceBtn = document.getElementById('ht-voice-btn');
+    const skinObj = SKINS.find(s => s.id === HiTechState.skin) || SKINS[0];
+    const djLabels = ['🎵 DJ Off', '🎵 Cyber DJ', '🎵 Retro DJ'];
+
+    if (hintBtn) hintBtn.innerHTML = `🔦 Hint (${HiTechState.hintCount})`;
+    if (magBtn) magBtn.innerHTML = `🧲 Magnet (${HiTechState.magnetCount})`;
+    if (blastBtn) blastBtn.innerHTML = `⚡ Blaster (${HiTechState.blasterCount})`;
+    if (freezeBtn) freezeBtn.innerHTML = `⏳ Freeze (${HiTechState.freezeCount})`;
+    if (forgeBtn) forgeBtn.innerHTML = `🛠️ Forge (${HiTechState.forgeCount})`;
+    if (djBtn) djBtn.innerHTML = djLabels[HiTechState.djMode];
+    if (skinBtn) skinBtn.innerHTML = `🎨 ${skinObj.name}`;
+    if (voiceBtn) voiceBtn.innerHTML = HiTechState.voiceEnabled ? '🎙️ Voice' : '🔇 Muted';
+  }
+
+  function mountHiTechUI() {
+    if (document.getElementById('hitech-dock')) return;
+
+    const ghostBanner = document.createElement('div');
+    ghostBanner.id = 'ghost-banner';
+    if (HiTechState.ghostScore > 0) {
+      ghostBanner.style.display = 'block';
+      ghostBanner.textContent = `👻 Ghost Target Score: ${HiTechState.ghostScore}`;
+    }
+
+    const ultraBar = document.createElement('div');
+    ultraBar.id = 'hitech-ultra-bar';
+    ultraBar.innerHTML = `
+      <div id="ht-pet-box">
+        <span id="ht-pet-avatar">🤖</span>
+        <span id="ht-pet-status">AI Ready</span>
+        <div id="ht-eq-bars"><div class="ht-eq-bar"></div><div class="ht-eq-bar"></div><div class="ht-eq-bar"></div></div>
+      </div>
+      <span id="ht-rank-badge">🏅 Rookie • 0 XP</span>
+    `;
+
+    const bossHud = document.createElement('div');
+    bossHud.id = 'boss-hud';
+    bossHud.innerHTML = `
+      <div style="display:flex;justify-content:space-between;">
+        <span>👾 AI CYBER BOSS</span>
+        <span id="boss-hp-text">100 / 100 HP</span>
+      </div>
+      <div id="boss-bar-bg"><div id="boss-bar-fill"></div></div>
+    `;
+
+    const dock = document.createElement('div');
+    dock.id = 'hitech-dock';
+    dock.innerHTML = `
+      <button type="button" id="ht-hint-btn" class="ht-btn ht-btn-glow">🔦 Hint (3)</button>
+      <button type="button" id="ht-mag-btn" class="ht-btn">🧲 Magnet (2)</button>
+      <button type="button" id="ht-blast-btn" class="ht-btn" style="border-color:#f97316 !important;color:#fdba74 !important;">⚡ Blaster (2)</button>
+      <button type="button" id="ht-freeze-btn" class="ht-btn" style="border-color:#38bdf8 !important;color:#bae6fd !important;">⏳ Freeze (2)</button>
+      <button type="button" id="ht-forge-btn" class="ht-btn" style="border-color:#a855f7 !important;color:#e9d5ff !important;">🛠️ Forge (2)</button>
+      <button type="button" id="ht-boss-btn" class="ht-btn">👾 Boss Mode</button>
+      <button type="button" id="ht-dj-btn" class="ht-btn">🎵 DJ Off</button>
+      <button type="button" id="ht-skin-btn" class="ht-btn">🎨 Neon Cyber</button>
+      <button type="button" id="ht-voice-btn" class="ht-btn">🎙️ Voice</button>
+      <button type="button" id="ht-wa-btn" class="ht-btn" style="border-color:#22c55e !important;color:#86efac !important;">📲 Challenge</button>
+      <button type="button" id="ht-card-btn" class="ht-btn" style="border-color:#facc15 !important;color:#fde047 !important;">🏆 Victory Card</button>
+    `;
+
+    const target = getBoardElement() || document.body;
+    target.parentNode.insertBefore(ghostBanner, target);
+    target.parentNode.insertBefore(ultraBar, target);
+    target.parentNode.insertBefore(bossHud, target);
+    target.parentNode.insertBefore(dock, target);
+
+    document.getElementById('ht-hint-btn').onclick = triggerAIHint;
+    document.getElementById('ht-mag-btn').onclick = triggerMagnetPower;
+    document.getElementById('ht-blast-btn').onclick = triggerRowBlaster;
+    document.getElementById('ht-freeze-btn').onclick = triggerTimeFreeze;
+    document.getElementById('ht-forge-btn').onclick = triggerBlockForge;
+    document.getElementById('ht-boss-btn').onclick = toggleBossMode;
+    document.getElementById('ht-dj-btn').onclick = toggleDJStudio;
+    document.getElementById('ht-skin-btn').onclick = cycleBlockSkin;
+    document.getElementById('ht-voice-btn').onclick = () => {
+      HiTechState.voiceEnabled = !HiTechState.voiceEnabled;
+      updateDockLabels();
+    };
+    document.getElementById('ht-wa-btn').onclick = shareWhatsAppChallenge;
+    document.getElementById('ht-card-btn').onclick = downloadVictoryCard;
+
+    const savedSkin = SKINS.find(s => s.id === HiTechState.skin);
+    if (savedSkin && target) target.style.filter = savedSkin.filter;
+    updateUltraBar();
+    updateDockLabels();
+    initParallaxTilt();
+    setInterval(evaluateDangerRadar, 1200);
+  }
+
+  window.HiTechEngine = {
+    isTimeFrozen: () => HiTechState.timeFrozen,
+    getScoreMultiplier: () => (HiTechState.feverActive ? 2 : 1),
+    onLinesCleared: function (linesCount) {
+      if (linesCount > 0) {
+        addXp(linesCount * 60);
+        HiTechState.feverStreak++;
+        setPetMood('🥳', `Combo x${linesCount}!`);
+        if (HiTechState.feverStreak >= 3) activateFeverOverdrive();
+      } else {
+        HiTechState.feverStreak = 0;
+      }
+
+      if (linesCount >= 2) {
+        triggerSlowMoWave();
+        speakCommentary(linesCount >= 3 ? 'Mega Unstoppable Combo!' : 'Zabardast Combo!');
+        HiTechState.hintCount++;
+        updateDockLabels();
+      }
+
+      if (HiTechState.bossActive && linesCount > 0) {
+        HiTechState.bossHp -= linesCount * 20;
+        updateBossHud();
+        if (HiTechState.bossHp <= 0) {
+          addXp(300);
+          speakCommentary('Boss Defeated! Aap jeet gaye!');
+          alert('🎉 AI Cyber Boss Defeated! +300 RPG XP!');
+          HiTechState.bossHp = 100;
+          updateBossHud();
+        }
+      }
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountHiTechUI);
+  } else {
+    mountHiTechUI();
+  }
+})();
+
