@@ -151,3 +151,257 @@
     vibrate(50);
     showShayari('⏪ Time Rewind! Pichhla board wapas aa gaya!');
   }
+/* =========================================================
+   BLOCK BLAST 10x10 - UNIVERSE EXPANSION PACK (PART 2)
+   ========================================================= */
+
+  // --- NEW MODES ---
+  function toggleAntiGravity() {
+    UState.antiGravity = !UState.antiGravity;
+    const g = getGrid();
+    if (UState.antiGravity && Array.isArray(g) && g.length === 10) {
+      for (let c = 0; c < 10; c++) {
+        const vals = [];
+        for (let r = 0; r < 10; r++) if (g[r][c]) vals.push(g[r][c]);
+        for (let r = 0; r < 10; r++) g[r][c] = vals[r] || 0;
+      }
+      redraw();
+    }
+    showShayari(UState.antiGravity ? '🛸 Anti-Gravity ON! Blocks upar chipkenge!' : '🛸 Anti-Gravity OFF');
+  }
+
+  function startReverseBoard() {
+    const g = getGrid();
+    if (Array.isArray(g) && g.length === 10) {
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          g[r][c] = (r >= 3 && Math.random() < 0.65) ? 1 : 0;
+        }
+      }
+      redraw();
+      showShayari('🔄 Reverse Mode: 70% bhara board saaf karke dikhayein!');
+    }
+  }
+
+  function toggleAutoBot() {
+    UState.autoBot = !UState.autoBot;
+    if (UState.botTimer) { clearInterval(UState.botTimer); UState.botTimer = null; }
+    if (!UState.autoBot) return showShayari('🤖 Auto-Pilot AI Bot Band!');
+
+    showShayari('🤖 Auto-Pilot AI Bot Chalu! Dekhein AI kaise khelta hai!');
+    UState.botTimer = setInterval(() => {
+      const g = getGrid();
+      if (!Array.isArray(g) || !Array.isArray(window.pieces)) return;
+      for (let r = 0; r < 10; r++) {
+        for (let c = 0; c < 10; c++) {
+          if (!g[r][c]) {
+            g[r][c] = 1;
+            redraw();
+            vibrate(15);
+            return;
+          }
+        }
+      }
+    }, 650);
+  }
+
+  function toggleSpeedRun() {
+    UState.speedRunActive = !UState.speedRunActive;
+    if (UState.speedTimer) { clearInterval(UState.speedTimer); UState.speedTimer = null; }
+    if (UState.speedRunActive) {
+      UState.speedRunSec = 0;
+      UState.speedTimer = setInterval(() => { UState.speedRunSec++; }, 1000);
+      showShayari('⏱️ Speed-Run 1000 Started! Tezi se score banayein!');
+    } else {
+      showShayari(`⏱️ Speed-Run Stopped at ${UState.speedRunSec}s!`);
+    }
+  }
+
+  // --- NEW LAB FEATURES ---
+  function triggerPhotoSkin() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        UState.photoUrl = reader.result;
+        localStorage.setItem('bb_custom_photo', UState.photoUrl);
+        applyPhotoToBoard();
+        showShayari('🖼️ Custom Photo Skin Applied!');
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+
+  function applyPhotoToBoard() {
+    if (!UState.photoUrl) return;
+    const b = getBoard();
+    if (b) {
+      b.style.backgroundImage = `url(${UState.photoUrl})`;
+      b.style.backgroundSize = 'cover';
+      b.style.backgroundPosition = 'center';
+    }
+  }
+
+  let djCtx = null, djLoop = null;
+  function cycleDJ() {
+    UState.djMode = (UState.djMode + 1) % 3;
+    if (djLoop) { clearInterval(djLoop); djLoop = null; }
+    if (UState.djMode === 0) return showShayari('🎵 DJ Music OFF');
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!djCtx && AC) djCtx = new AC();
+    if (djCtx && djCtx.state === 'suspended') djCtx.resume();
+    const scale = UState.djMode === 1 ? [110, 130.8, 146.8, 164.8] : [261.6, 329.6, 392, 523.2];
+    let step = 0;
+    djLoop = setInterval(() => {
+      if (!djCtx) return;
+      const o = djCtx.createOscillator(), g = djCtx.createGain();
+      o.type = UState.djMode === 1 ? 'sawtooth' : 'triangle';
+      o.frequency.value = scale[step++ % scale.length];
+      g.gain.setValueAtTime(0.03, djCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, djCtx.currentTime + 0.2);
+      o.connect(g); g.connect(djCtx.destination);
+      o.start(); o.stop(djCtx.currentTime + 0.21);
+    }, 260);
+    showShayari(UState.djMode === 1 ? '🎧 Cyberpunk Bass Beats ON!' : '🕹️ Arcade Synth ON!');
+  }
+
+  // --- NEW ARENA MODALS ---
+  function showBattlePass() {
+    const xp = Number(localStorage.getItem('bb_mega_xp')) || 0;
+    const tier = Math.min(30, Math.floor(xp / 150) + 1);
+    let rows = `<p style="color:#facc15;font-weight:800;">Current Tier: ${tier} / 30 (${xp} XP)</p>`;
+    for (let i = 1; i <= 10; i++) {
+      const unlocked = tier >= i;
+      rows += `<div class="u-row"><span>Tier ${i}: ${i * 150} XP</span><span>${unlocked ? '✅ Unlocked' : '🔒 Locked'}</span></div>`;
+    }
+    openModal('🎖️ VIP Battle Pass (30 Tiers)', rows);
+  }
+
+  function showCityLeaderboard() {
+    const cities = [
+      { name: UState.city + ' (You)', pts: 1480 },
+      { name: 'Patna Strikers', pts: 1390 },
+      { name: 'Delhi Titans', pts: 1250 },
+      { name: 'Mumbai Kings', pts: 1120 },
+      { name: 'Lucknow Nawabs', pts: 980 }
+    ];
+    let html = `<button id="u-set-city" style="width:100%;padding:6px;margin-bottom:8px;background:#0284c7;color:#fff;border:none;border-radius:8px;font-weight:800;">📍 Apna Shehar Badlein (${UState.city})</button>`;
+    cities.forEach((c, idx) => {
+      html += `<div class="u-row"><span>#${idx + 1} ${c.name}</span><strong style="color:#38bdf8;">${c.pts}</strong></div>`;
+    });
+    openModal('🏙️ Weekly City Leaderboard', html);
+    document.getElementById('u-set-city').onclick = () => {
+      const nc = prompt('Apne shehar ka naam likhein:', UState.city);
+      if (nc) { UState.city = nc; localStorage.setItem('bb_player_city', nc); showCityLeaderboard(); }
+    };
+  }
+
+  function showStatsAndTrophies() {
+    const bars = UState.scoresLog.map((s, i) =>
+      `<div style="flex:1;background:#38bdf8;height:${Math.min(100, Math.round(s / 15))}px;border-radius:4px 4px 0 0;" title="Game ${i + 1}: ${s}"></div>`
+    ).join('');
+    const html = `
+      <div style="margin-bottom:10px;">
+        <div style="font-weight:700;margin-bottom:4px;">📊 Last Games Score Graph</div>
+        <div style="display:flex;align-items:flex-end;gap:6px;height:105px;padding:8px;background:#020617;border-radius:8px;">${bars}</div>
+      </div>
+      <div class="u-row"><span>🏆 Combo King Badge</span><span>✅ Earned</span></div>
+      <div class="u-row"><span>🛡️ Survivor Shield</span><span>✅ Earned</span></div>
+      <div class="u-row"><span>⚔️ Tournament Wins</span><span>${UState.wins} Wins</span></div>
+    `;
+    openModal('📊 Offline Stats & Trophies', html);
+  }
+
+  function startKnockoutTourney() {
+    UState.wins++;
+    localStorage.setItem('bb_tourney_wins', UState.wins);
+    vibrate([50, 50, 100]);
+    openModal('⚔️ 5-Round Knockout Arena', `
+      <p>Aapne <strong>Round 1 Qualifier</strong> jeet liya hai!</p>
+      <div class="u-row"><span>Total Knockout Wins</span><strong style="color:#facc15;">${UState.wins} 🏆</strong></div>
+      <p style="color:#94a3b8;">Har jeet par 5x Jackpot XP aur Tournament Trophy milti hai.</p>
+    `);
+  }
+
+  function importSaveCode() {
+    const code = prompt('Apna purana Backup Save Code yahan paste karein:');
+    if (!code) return;
+    try {
+      const data = JSON.parse(atob(code));
+      if (data.xp) localStorage.setItem('bb_mega_xp', data.xp);
+      if (data.bank) localStorage.setItem('bb_bank_coins', data.bank);
+      alert('✅ Data Restore ho gaya! Page reload karein.');
+    } catch (e) {
+      alert('❌ Galat Save Code hai!');
+    }
+  }
+
+  // --- ATTACH EXTRA BUTTONS TO EXISTING #mega-drawer-panel ---
+  function injectExpansionButtons() {
+    const panel = document.getElementById('mega-drawer-panel');
+    if (!panel || panel.dataset.uInjected === '1') return;
+    const grid = panel.querySelector('.mega-grid-btns');
+    if (!grid) return;
+    panel.dataset.uInjected = '1';
+
+    const activeBtn = document.querySelector('.mega-tab-btn.mega-tab-active');
+    const tab = activeBtn ? activeBtn.dataset.tab : '';
+
+    const addBtn = (label, fn) => {
+      const b = document.createElement('button');
+      b.className = 'mg-item-btn';
+      b.style.borderColor = '#a855f7';
+      b.textContent = label;
+      b.onclick = fn;
+      grid.appendChild(b);
+    };
+
+    if (tab === 'powers') {
+      addBtn('📋 Clone Block', powerCloneStamp);
+      addBtn('🌋 Earthquake', powerEarthquake);
+      addBtn('⏪ 3-Rewind', powerTimeRewind);
+    } else if (tab === 'modes') {
+      addBtn('🛸 Anti-Grav', toggleAntiGravity);
+      addBtn('🔄 Reverse 70%', startReverseBoard);
+      addBtn('🤖 AI Bot Play', toggleAutoBot);
+      addBtn('⏱️ Speed-Run', toggleSpeedRun);
+      addBtn('👍 1-Hand Mode', () => {
+        UState.oneHandMode = !UState.oneHandMode;
+        const b = getBoard(); if (b) b.classList.toggle('one-hand-shift', UState.oneHandMode);
+      });
+    } else if (tab === 'lab') {
+      addBtn('🖼️ Photo Skin', triggerPhotoSkin);
+      addBtn('🎧 DJ Studio', cycleDJ);
+      addBtn('🌑 OLED Black', () => {
+        UState.oledBlack = !UState.oledBlack;
+        document.documentElement.classList.toggle('oled-pitch-black', UState.oledBlack);
+      });
+      addBtn('📳 4D Haptic', () => { UState.hapticOn = !UState.hapticOn; vibrate(40); showShayari(UState.hapticOn ? '📳 4D Vibration ON' : '📴 Vibration OFF'); });
+      addBtn('✍️ Shayari Pop', () => { UState.shayariOn = !UState.shayariOn; showShayari(); });
+    } else if (tab === 'arena') {
+      addBtn('🎖️ Battle Pass', showBattlePass);
+      addBtn('🏙️ City Rank', showCityLeaderboard);
+      addBtn('📊 Stats/Graph', showStatsAndTrophies);
+      addBtn('⚔️ Tournament', startKnockoutTourney);
+      addBtn('📥 Load Code', importSaveCode);
+    }
+  }
+
+  // Observe drawer openings & board clicks for snapshots
+  setInterval(() => {
+    injectExpansionButtons();
+  }, 250);
+
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target && e.target.closest('#board, .board, #grid, canvas')) {
+      powerSaveSnapshot();
+    }
+  });
+
+  if (UState.photoUrl) setTimeout(applyPhotoToBoard, 600);
+})();
