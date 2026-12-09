@@ -1,4 +1,4 @@
-const CACHE_NAME = 'block-blast-v9';
+const CACHE_NAME = 'block-blast-v3';
 const ASSETS = [
   '/',
   '/index.html',
